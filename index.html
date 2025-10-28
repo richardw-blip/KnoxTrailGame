@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knox Trail: The Noble Train Adventure</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter Font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1a26; /* Dark slate background */
+            color: #e5e5e5; /* Light text */
+        }
+        .card {
+            background-color: #1a2736; /* Slightly lighter card background */
+            border-left: 4px solid #b87333; /* Bronze/Gold accent */
+        }
+        .btn-choice {
+            transition: all 0.15s;
+            box-shadow: 0 4px #0d1a26;
+        }
+        .btn-choice:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px #0d1a26;
+        }
+        .btn-choice:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #0d1a26;
+        }
+        /* Mobile-first: Ensure resource panel is at the top on small screens */
+        @media (max-width: 767px) {
+            #gameContainer {
+                flex-direction: column;
+            }
+            #resourcePanel {
+                order: -1; /* Move resource panel to the top */
+                margin-bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-[#b87333] tracking-wider mb-2">
+                The Noble Train Adventure
+            </h1>
+            <p class="text-xl text-gray-400">Colonel Knox's Winter Campaign, 1775-1776</p>
+        </header>
+
+        <!-- Game Interface -->
+        <div id="gameContainer" class="flex flex-col md:flex-row gap-6">
+
+            <!-- Resource Panel -->
+            <div id="resourcePanel" class="w-full md:w-1/3 card p-4 rounded-lg shadow-xl h-fit">
+                <h2 class="text-2xl font-bold mb-3 text-white border-b border-gray-600 pb-1">Resources</h2>
+                <div class="space-y-3">
+                    <p id="resource-cannons" class="text-lg">Cannons: 60</p>
+                    <p id="resource-oxen" class="text-lg">Oxen/Horses: 80 teams</p>
+                    <p id="resource-men" class="text-lg">Men: 200</p>
+                    <p id="resource-vp" class="text-lg font-semibold text-yellow-400">Victory Points (VP): 0</p>
+                    <p id="resource-morale" class="text-lg">Morale: <span class="font-bold text-green-400">HIGH</span></p>
+                    <p id="resource-time" class="text-lg">Days Lost: 0</p>
+                </div>
+                <button id="restartBtn" class="mt-6 w-full bg-red-700 hover:bg-red-800 text-white font-bold py-2 rounded-lg transition duration-150 shadow-md">
+                    Restart Mission
+                </button>
+            </div>
+
+            <!-- Decision/Outcome Panel -->
+            <div id="mainPanel" class="w-full md:w-2/3">
+                
+                <!-- Initial Welcome Screen -->
+                <div id="welcomeScreen" class="card p-6 rounded-lg shadow-xl">
+                    <h2 class="text-2xl font-bold mb-4 text-[#b87333]">Mission Start!</h2>
+                    <p class="mb-4">General Washington needs the heavy artillery from Fort Ticonderoga to defeat the British in Boston. This journey will test your logistics, leadership, and luck.</p>
+                    <p class="mb-6">Click "Start Mission" to face the first challenge!</p>
+                    <button id="startBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg btn-choice">
+                        Start Mission
+                    </button>
+                </div>
+
+                <!-- Game Screen -->
+                <div id="gameScreen" class="hidden">
+                    <div id="decisionContent" class="card p-6 rounded-lg shadow-xl mb-6">
+                        <h3 id="decisionTitle" class="text-xl md:text-2xl font-bold text-yellow-300 mb-3"></h3>
+                        <p id="decisionText" class="text-gray-300 mb-4"></p>
+                    </div>
+
+                    <div id="choiceButtons" class="space-y-4">
+                        <!-- Choices will be rendered here -->
+                    </div>
+
+                    <div id="outcomeResult" class="hidden mt-6 p-4 rounded-lg bg-gray-700 shadow-md">
+                        <p class="font-bold text-lg text-green-300 mb-2">Mission Log:</p>
+                        <p id="outcomeMessage"></p>
+                        <button id="nextBtn" class="mt-4 bg-[#b87333] hover:bg-yellow-700 text-white font-bold py-2 px-6 rounded-lg btn-choice">
+                            Continue
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Final Outcome Screen -->
+                <div id="outcomeScreen" class="hidden card p-6 rounded-lg shadow-xl text-center">
+                    <h3 class="text-3xl font-bold mb-4 text-[#b87333]">MISSION COMPLETE!</h3>
+                    <p id="finalMessage" class="text-xl mb-4"></p>
+                    <p id="finalScore" class="text-2xl font-bold mb-6 text-yellow-400"></p>
+                    <button id="playAgainBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg btn-choice">
+                        Play Again
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- GAME DATA ---
+    const gameData = {
+        1: {
+            title: "Decision Point 1: The Departure from Fort Ticonderoga",
+            text: "It's cold, but snow has just started to fall – perfect for sleds! You've loaded 42 sleds with cannons and mortars. You need to cross the southern end of Lake Champlain and Lake George.",
+            options: {
+                A: {
+                    text: '"Full Speed Ahead!" The ice looks good. You order all teams to move as fast as possible.',
+                    result: {
+                        cannon: -1, oxen: -2, morale: "MEDIUM", time: 3, vp: 0,
+                        message: "A heavy cannon sled hits thin ice over a spring. CRACK! You lose a cannon and two oxen. Your men work heroically to retrieve the rest, but it costs precious time and effort."
+                    }
+                },
+                B: {
+                    text: '"Cautious Convoy." The ice can be tricky. You order your heaviest sleds to go first, spread out, with men checking the ice thickness as they go.',
+                    result: {
+                        cannon: 0, oxen: 0, morale: "HIGH", time: 2, vp: 1,
+                        message: "Your slow and steady approach pays off. You discover thin spots in time and reroute your teams. All equipment and animals are safe. (+1 VP)"
+                    }
+                }
+            }
+        },
+        2: {
+            title: "Decision Point 2: The Mighty Hudson River Crossing (Near Albany, NY)",
+            text: "The river is partially frozen. The ice is too thin for your heaviest cannons in many spots, but you can't go around.",
+            options: {
+                A: {
+                    text: '"Wait for a Hard Freeze." You decide to wait several days, hoping for colder weather to make the ice thick enough for all cannons to cross safely.',
+                    result: {
+                        cannon: 0, oxen: -5, men: -2, morale: "MEDIUM", time: 5, vp: 0,
+                        message: "You wait 5 days. The ice *does* get thicker, but while waiting, men grew restless and deserted, and animal feed ran low. (-5 Oxen Teams, -2 Men)"
+                    }
+                },
+                B: {
+                    text: '"Build a Bridge of Ice & Wood." You gather timbers and men to reinforce a path across the weakest ice, using rafts for the heaviest cannons if needed.',
+                    result: {
+                        cannon: 0, oxen: 0, men: 0, morale: "HIGH", time: 4, vp: 2,
+                        message: "Your men brace the ice. It's dangerous, but your strategy mostly works! One large cannon falls partly through but is recovered. (+2 VP for brilliant engineering!)"
+                    }
+                }
+            }
+        },
+        3: {
+            title: "Decision Point 3: The Berkshire Mountain Blizzards (Western Massachusetts)",
+            text: "You're now in the mountains. The snow starts to fall, and soon it's a full-blown blizzard! Snowdrifts are chest-high, and your sleds are getting stuck every few feet.",
+            options: {
+                A: {
+                    text: '"Push Through at All Costs!" You order your men to clear paths with shovels and push the sleds by hand, even if it means longer hours and less rest.',
+                    result: {
+                        cannon: 0, oxen: -8, men: -10, morale: "LOW", time: 6, vp: 0,
+                        message: "Your men shovel and push, but the relentless effort and freezing temperatures take their toll. (-10 Men, -8 Oxen Teams)"
+                    }
+                },
+                B: {
+                    text: '"Find Local Help & Supplies." You send out scouts to nearby towns and farms, offering pay for local men and fresh oxen teams to help clear roads and pull sleds.',
+                    result: {
+                        cannon: 0, oxen: 0, men: 0, morale: "HIGH", time: 5, vp: 3,
+                        message: "Local farmers, eager to help the American cause, offer fresh oxen teams and strong young men. You save your main force. (+3 VP for smart resourcefulness!)"
+                    }
+                }
+            }
+        },
+        4: {
+            title: "Decision Point 4: The Final Stretch - Approaching Boston",
+            text: "It's now late February 1776. Boston is just days away! You're exhausted, but the finish line is in sight. Washington expects you.",
+            options: {
+                A: {
+                    text: '"Rest Before Arrival." Your men and animals are worn out. You take one full day of rest just outside Boston to recover.',
+                    result: {
+                        cannon: 0, oxen: 0, men: 0, morale: "HIGH", time: 1, vp: 0,
+                        message: "Your men and animals are grateful for the rest. They feel refreshed, but the element of surprise for setting up the cannons might be slightly reduced."
+                    }
+                },
+                B: {
+                    text: '"Immediate Arrival & Deployment!" You know Washington is waiting. You push your teams for one final, grueling day to deliver the cannons directly to the American lines.',
+                    result: {
+                        cannon: 0, oxen: 0, men: 0, morale: "MEDIUM", time: 0, vp: 4,
+                        message: "You push your teams for one final, grueling day. You arrive tired but triumphant! Washington is relieved. (+4 VP for strategic timing!)"
+                    }
+                }
+            }
+        }
+    };
+
+    // --- STATE & DOM ELEMENTS ---
+    let state = {};
+    let currentPoint = 0;
+
+    const dom = {
+        resourceCannons: document.getElementById('resource-cannons'),
+        resourceOxen: document.getElementById('resource-oxen'),
+        resourceMen: document.getElementById('resource-men'),
+        resourceVP: document.getElementById('resource-vp'),
+        resourceMorale: document.getElementById('resource-morale').querySelector('span'),
+        resourceTime: document.getElementById('resource-time'),
+        
+        welcomeScreen: document.getElementById('welcomeScreen'),
+        startBtn: document.getElementById('startBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        
+        gameScreen: document.getElementById('gameScreen'),
+        decisionTitle: document.getElementById('decisionTitle'),
+        decisionText: document.getElementById('decisionText'),
+        choiceButtons: document.getElementById('choiceButtons'),
+        
+        outcomeResult: document.getElementById('outcomeResult'),
+        outcomeMessage: document.getElementById('outcomeMessage'),
+        nextBtn: document.getElementById('nextBtn'),
+        
+        outcomeScreen: document.getElementById('outcomeScreen'),
+        finalMessage: document.getElementById('finalMessage'),
+        finalScore: document.getElementById('finalScore'),
+        playAgainBtn: document.getElementById('playAgainBtn')
+    };
+
+    // --- GAME LOGIC ---
+
+    function resetGame() {
+        state = {
+            cannons: 60,
+            oxen: 80,
+            men: 200,
+            morale: 'HIGH',
+            time: 0,
+            vp: 0
+        };
+        currentPoint = 1;
+        dom.welcomeScreen.classList.remove('hidden');
+        dom.gameScreen.classList.add('hidden');
+        dom.outcomeScreen.classList.add('hidden');
+        dom.outcomeResult.classList.add('hidden');
+        updateResourcesDisplay();
+    }
+
+    function updateResourcesDisplay() {
+        dom.resourceCannons.textContent = `Cannons: ${state.cannons}`;
+        dom.resourceOxen.textContent = `Oxen/Horses: ${state.oxen} teams`;
+        dom.resourceMen.textContent = `Men: ${state.men}`;
+        dom.resourceVP.textContent = `Victory Points (VP): ${state.vp}`;
+        dom.resourceTime.textContent = `Days Lost: ${state.time}`;
+
+        dom.resourceMorale.textContent = state.morale;
+        dom.resourceMorale.classList.remove('text-green-400', 'text-yellow-400', 'text-red-400');
+        if (state.morale === 'HIGH') {
+            dom.resourceMorale.classList.add('text-green-400');
+        } else if (state.morale === 'MEDIUM') {
+            dom.resourceMorale.classList.add('text-yellow-400');
+        } else {
+            dom.resourceMorale.classList.add('text-red-400');
+        }
+    }
+
+    function renderDecisionPoint() {
+        dom.welcomeScreen.classList.add('hidden');
+        dom.gameScreen.classList.remove('hidden');
+        dom.outcomeResult.classList.add('hidden');
+
+        const data = gameData[currentPoint];
+        if (!data) {
+            return showOutcome();
+        }
+
+        dom.decisionTitle.textContent = data.title;
+        dom.decisionText.textContent = data.text;
+        dom.choiceButtons.innerHTML = '';
+
+        // Render choice buttons
+        Object.keys(data.options).forEach(key => {
+            const option = data.options[key];
+            const button = document.createElement('button');
+            button.className = 'btn-choice w-full text-left bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md';
+            button.textContent = `${key}. ${option.text}`;
+            button.addEventListener('click', () => handleChoice(key, option.result));
+            dom.choiceButtons.appendChild(button);
+        });
+    }
+
+    function handleChoice(choiceKey, result) {
+        // Apply resource changes
+        state.cannons += (result.cannon || 0);
+        state.oxen += (result.oxen || 0);
+        state.men += (result.men || 0);
+        state.time += (result.time || 0);
+        state.vp += (result.vp || 0);
+        state.morale = result.morale; // Set explicit morale level
+
+        // Check for game over conditions
+        if (state.cannons < 50 || state.oxen < 50 || state.men < 150 || state.time > 100) {
+            showOutcome(true); // Forced failure
+            return;
+        }
+
+        // Display outcome message
+        dom.outcomeMessage.textContent = result.message;
+        dom.outcomeResult.classList.remove('hidden');
+        dom.choiceButtons.innerHTML = ''; // Disable choices
+        
+        currentPoint++;
+        updateResourcesDisplay();
+    }
+
+    function showOutcome(forcedFailure = false) {
+        dom.gameScreen.classList.add('hidden');
+        dom.outcomeScreen.classList.remove('hidden');
+
+        const vp = state.vp;
+        let gradeMessage = '';
+        let finalStatus = '';
+
+        if (forcedFailure) {
+             finalStatus = "Mission Abandoned!";
+             gradeMessage = "Your losses were too great, Colonel. The mission was abandoned, and the Siege of Boston will likely fail. The British are safe.";
+        } else if (vp >= 12) {
+            finalStatus = "LEGENDARY!";
+            gradeMessage = "You pulled off a military miracle! History will remember your name, Colonel Knox! Washington is ecstatic! (12+ VP)";
+        } else if (vp >= 8) {
+            finalStatus = "SUCCESS!";
+            gradeMessage = "You delivered the Noble Train of Artillery with impressive efficiency and courage! Washington will use these cannons to drive the British from Boston! (8-11 VP)";
+        } else if (vp >= 4) {
+            finalStatus = "PARTIAL SUCCESS!";
+            gradeMessage = "You delivered most of the cannons, but at a high cost. Washington can still win, but it will be harder. (4-7 VP)";
+        } else {
+            finalStatus = "FAILURE!";
+            gradeMessage = "The mission was too difficult. Not enough cannons arrived, or too many men/animals were lost. The Siege of Boston might fail! (0-3 VP)";
+        }
+        
+        dom.finalMessage.innerHTML = `**${finalStatus}**<br>${gradeMessage}<br><br>Final Cannons: ${state.cannons}, Men: ${state.men}, Days Lost: ${state.time}`;
+        dom.finalScore.textContent = `Total Victory Points: ${vp}`;
+    }
+
+    // --- EVENT LISTENERS ---
+    dom.startBtn.addEventListener('click', renderDecisionPoint);
+    dom.restartBtn.addEventListener('click', resetGame);
+    dom.playAgainBtn.addEventListener('click', resetGame);
+    dom.nextBtn.addEventListener('click', () => {
+        if (currentPoint <= Object.keys(gameData).length) {
+            renderDecisionPoint();
+        } else {
+            showOutcome();
+        }
+    });
+
+    // --- INITIALIZATION ---
+    resetGame();
+</script>
+
+</body>
+</html>
